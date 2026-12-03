@@ -52,131 +52,131 @@ public class UrlService {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
     }
 
-    @Transactional
-    public UrlResponse createShortUrl(CreateUrlRequest request) {
-        String shortCode = generateUniqueShortCode();
-        Url entity = new Url(request.getOriginalUrl().trim(), shortCode, request.getExpireAt());
-        Url saved = urlRepository.save(entity);
-        return toResponse(saved);
-    }
+    // @Transactional
+    // public UrlResponse createShortUrl(CreateUrlRequest request) {
+    //     String shortCode = generateUniqueShortCode();
+    //     Url entity = new Url(request.getOriginalUrl().trim(), shortCode, request.getExpireAt());
+    //     Url saved = urlRepository.save(entity);
+    //     return toResponse(saved);
+    // }
 
-    @Transactional(readOnly = true)
-    public UrlResponse getUrlById(Long id) {
-        Url url = findByIdOrThrow(id);
-        return toResponse(url);
-    }
+    // @Transactional(readOnly = true)
+    // public UrlResponse getUrlById(Long id) {
+    //     Url url = findByIdOrThrow(id);
+    //     return toResponse(url);
+    // }
 
-    @Transactional(readOnly = true)
-    public UrlResponse getUrlByShortCode(String shortCode) {
-        validateShortCode(shortCode);
-        Url url = urlRepository.findByShortCode(shortCode)
-                .orElseThrow(() -> new ResourceNotFoundException("URL not found for short code: " + shortCode));
-        return toResponse(url);
-    }
+    // @Transactional(readOnly = true)
+    // public UrlResponse getUrlByShortCode(String shortCode) {
+    //     validateShortCode(shortCode);
+    //     Url url = urlRepository.findByShortCode(shortCode)
+    //             .orElseThrow(() -> new ResourceNotFoundException("URL not found for short code: " + shortCode));
+    //     return toResponse(url);
+    // }
 
-    @Transactional(readOnly = true)
-    public Page<UrlResponse> listUrls(String search, int page, int size, String sortBy, String sortDir) {
-        String resolvedSortBy = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), Sort.by(direction, resolvedSortBy));
+    // @Transactional(readOnly = true)
+    // public Page<UrlResponse> listUrls(String search, int page, int size, String sortBy, String sortDir) {
+    //     String resolvedSortBy = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
+    //     Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+    //     Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), Sort.by(direction, resolvedSortBy));
 
-        Page<Url> results = (search != null && !search.isBlank())
-                ? urlRepository.findByOriginalUrlContainingIgnoreCase(search.trim(), pageable)
-                : urlRepository.findAll(pageable);
+    //     Page<Url> results = (search != null && !search.isBlank())
+    //             ? urlRepository.findByOriginalUrlContainingIgnoreCase(search.trim(), pageable)
+    //             : urlRepository.findAll(pageable);
 
-        return results.map(this::toResponse);
-    }
+    //     return results.map(this::toResponse);
+    // }
 
-    @Transactional
-    public UrlResponse updateUrl(Long id, UpdateUrlRequest request) {
-        Url url = findByIdOrThrow(id);
-        if (request.getOriginalUrl() != null && !request.getOriginalUrl().isBlank()) {
-            url.setOriginalUrl(request.getOriginalUrl().trim());
-        }
-        if (request.getActive() != null) {
-            url.setActive(request.getActive());
-        }
-        if (request.getExpiresAt() != null) {
-            url.setExpiresAt(request.getExpiresAt());
-        }
-        Url saved = urlRepository.save(url);
-        return toResponse(saved);
-    }
+    // @Transactional
+    // public UrlResponse updateUrl(Long id, UpdateUrlRequest request) {
+    //     Url url = findByIdOrThrow(id);
+    //     if (request.getOriginalUrl() != null && !request.getOriginalUrl().isBlank()) {
+    //         url.setOriginalUrl(request.getOriginalUrl().trim());
+    //     }
+    //     if (request.getActive() != null) {
+    //         url.setActive(request.getActive());
+    //     }
+    //     if (request.getExpiresAt() != null) {
+    //         url.setExpiresAt(request.getExpiresAt());
+    //     }
+    //     Url saved = urlRepository.save(url);
+    //     return toResponse(saved);
+    // }
 
-    @Transactional
-    public void deleteUrl(Long id) {
-        Url url = findByIdOrThrow(id);
-        urlRepository.delete(url);
-    }
+    // @Transactional
+    // public void deleteUrl(Long id) {
+    //     Url url = findByIdOrThrow(id);
+    //     urlRepository.delete(url);
+    // }
 
-    @Transactional
-    public String resolveRedirectUrl(String shortCode) {
-        validateShortCode(shortCode);
-        Url url = urlRepository.findByShortCode(shortCode)
-                .orElseThrow(() -> new ResourceNotFoundException("URL not found for short code: " + shortCode));
+    // @Transactional
+    // public String resolveRedirectUrl(String shortCode) {
+    //     validateShortCode(shortCode);
+    //     Url url = urlRepository.findByShortCode(shortCode)
+    //             .orElseThrow(() -> new ResourceNotFoundException("URL not found for short code: " + shortCode));
 
-        if (!Boolean.TRUE.equals(url.getActive())) {
-            throw new UrlDisabledException("Short URL is disabled: " + shortCode);
-        }
-        LocalDateTime now = LocalDateTime.now(clock);
-        if (url.getExpiresAt() != null && url.getExpiresAt().isBefore(now)) {
-            throw new UrlExpiredException("Short URL has expired: " + shortCode);
-        }
+    //     if (!Boolean.TRUE.equals(url.getActive())) {
+    //         throw new UrlDisabledException("Short URL is disabled: " + shortCode);
+    //     }
+    //     LocalDateTime now = LocalDateTime.now(clock);
+    //     if (url.getExpiresAt() != null && url.getExpiresAt().isBefore(now)) {
+    //         throw new UrlExpiredException("Short URL has expired: " + shortCode);
+    //     }
 
-        url.recordClick(now);
-        urlRepository.save(url);
-        return url.getOriginalUrl();
-    }
+    //     url.recordClick(now);
+    //     urlRepository.save(url);
+    //     return url.getOriginalUrl();
+    // }
 
-    private Url findByIdOrThrow(Long id) {
-        return urlRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("URL not found with id: " + id));
-    }
+    // private Url findByIdOrThrow(Long id) {
+    //     return urlRepository.findById(id)
+    //             .orElseThrow(() -> new ResourceNotFoundException("URL not found with id: " + id));
+    // }
 
-    private void validateShortCode(String shortCode) {
-        if (shortCode == null || !SHORT_CODE_PATTERN.matcher(shortCode).matches()) {
-            throw new InvalidShortCodeException("Invalid short code format: " + shortCode);
-        }
-    }
+    // private void validateShortCode(String shortCode) {
+    //     if (shortCode == null || !SHORT_CODE_PATTERN.matcher(shortCode).matches()) {
+    //         throw new InvalidShortCodeException("Invalid short code format: " + shortCode);
+    //     }
+    // }
 
-    private String generateUniqueShortCode() {
-        for (int attempt = 1; attempt <= MAX_GENERATION_ATTEMPTS; attempt++) {
-            String candidate = shortCodeGenerator.generate();
-            if (!urlRepository.existsByShortCode(candidate)) {
-                return candidate;
-            }
-        }
-        throw new DuplicateShortCodeException(
-                "Unable to generate a unique short code after " + MAX_GENERATION_ATTEMPTS + " attempts");
-    }
+    // private String generateUniqueShortCode() {
+    //     for (int attempt = 1; attempt <= MAX_GENERATION_ATTEMPTS; attempt++) {
+    //         String candidate = shortCodeGenerator.generate();
+    //         if (!urlRepository.existsByShortCode(candidate)) {
+    //             return candidate;
+    //         }
+    //     }
+    //     throw new DuplicateShortCodeException(
+    //             "Unable to generate a unique short code after " + MAX_GENERATION_ATTEMPTS + " attempts");
+    // }
 
 
 
-        private UrlResponse toResponse(Url url) {
-        return new UrlResponse(
-                url.getId(),
-                url.getOriginalUrl(),
-                url.getShortCode(),
-                baseUrl + "/" + url.getShortCode(),
-                url.getActive(),
-                resolveStatus(url),
-                url.getClickCount(),
-                url.getCreatedAt(),
-                url.getUpdatedAt(),
-                url.getExpiresAt(),
-                url.getLastAccessedAt()
-        );
-    }
+    //     private UrlResponse toResponse(Url url) {
+    //     return new UrlResponse(
+    //             url.getId(),
+    //             url.getOriginalUrl(),
+    //             url.getShortCode(),
+    //             baseUrl + "/" + url.getShortCode(),
+    //             url.getActive(),
+    //             resolveStatus(url),
+    //             url.getClickCount(),
+    //             url.getCreatedAt(),
+    //             url.getUpdatedAt(),
+    //             url.getExpiresAt(),
+    //             url.getLastAccessedAt()
+    //     );
+    // }
 
-     private UrlStatus resolveStatus(Url url) {
-        if (!Boolean.TRUE.equals(url.getActive())) {
-            return UrlStatus.DISABLED;
-        }
-        if (url.getExpiresAt() != null && url.getExpiresAt().isBefore(LocalDateTime.now(clock))) {
-            return UrlStatus.EXPIRED;
-        }
-        return UrlStatus.ACTIVE;
-    }
+    //  private UrlStatus resolveStatus(Url url) {
+    //     if (!Boolean.TRUE.equals(url.getActive())) {
+    //         return UrlStatus.DISABLED;
+    //     }
+    //     if (url.getExpiresAt() != null && url.getExpiresAt().isBefore(LocalDateTime.now(clock))) {
+    //         return UrlStatus.EXPIRED;
+    //     }
+    //     return UrlStatus.ACTIVE;
+    // }
 
    
 }
