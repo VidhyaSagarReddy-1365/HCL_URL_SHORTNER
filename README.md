@@ -1,43 +1,93 @@
- ### 1. How to run the project
+# LinkVault
 
- 
- **Configure PostgreSQL credentials**
-   - Open `src/main/resources/application.properties` and update the datasource URL, username, and password to match your local PostgreSQL setup:
-     ```properties
-     spring.application.name=linkvault
+LinkVault is a Spring Boot URL shortener backed by PostgreSQL.
 
-     # PostgreSQL Configuration
-     spring.datasource.url=jdbc:postgresql://localhost:5432/linkvault
-     spring.datasource.username=postgres
-     spring.datasource.password=postgres
+## Run with Docker Compose
 
-     # JPA / Hibernate Configuration
-     spring.jpa.hibernate.ddl-auto=update
-     spring.jpa.show-sql=true
-     ```
-
----
-
-### 2. How to run the project
-
-### Using the terminal
-
-Run the following commands from the `linkvault-starter` root directory:
+Requirements: Docker with the Compose plugin.
 
 ```bash
-# Check Java version
-java -version
+docker compose up --build
+```
 
-# Check Maven version
-mvn -version
+The application starts at `http://localhost:8080` after PostgreSQL passes its
+health check. Compose uses `local_dev_password` for local development. Set
+`POSTGRES_PASSWORD` in the environment (or in a root `.env` file) to override it.
 
-# Build the project
-./mvnw clean install
+Create a short URL:
 
-# Run the application
+```bash
+curl -i http://localhost:8080/api/v1/urls \
+  -H 'Content-Type: application/json' \
+  -d '{"originalUrl":"https://example.com","expiresAt":"2099-01-01T00:00:00"}'
+```
+
+`expiresAt` is optional. If supplied, it must be a future local date/time.
+`expireAt` is also accepted as an input alias.
+Open the returned `shortUrl` to redirect to the original destination. Expired
+or disabled links return HTTP 410, and unknown links return HTTP 404.
+
+Stop the containers with `docker compose down`. Add `-v` only when you intend to
+delete the persisted PostgreSQL data volume.
+
+## Run the application outside Docker
+
+Start just PostgreSQL first:
+
+```bash
+docker compose up -d postgres
+```
+
+Then run the Spring Boot application from this directory:
+
+```bash
 ./mvnw spring-boot:run
 ```
 
-> **Note (Windows):** Use `mvnw.cmd` instead of `./mvnw`.
+The default connection settings in `application.properties` match the Compose
+database when connecting from the host. Override `SPRING_DATASOURCE_URL`,
+`SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` for another
+PostgreSQL instance.
 
+## Create an account
 
+The `POST /signin` endpoint creates a new account (registration). In Postman, choose **POST**
+`http://localhost:8080/signin`, select **Body → raw → JSON**, and send:
+
+```json
+{
+  "username": "link_user",
+  "password": "secure-pass-123"
+}
+```
+
+A valid new account returns **201 Created** with its id, username, and creation
+time. Passwords are stored as BCrypt hashes and are never included in the
+response. Invalid input returns **400 Bad Request**; a username already in use
+returns **409 Conflict**.
+Usernames may include single spaces between name parts. Passwords must be at
+least 8 characters long.
+
+## Log in
+
+Use **POST** `http://localhost:8080/login` with **Body → raw → JSON**:
+
+```json
+{
+  "username": "link_user",
+  "password": "secure-pass-123"
+}
+```
+
+Correct credentials return **200 OK** with `"success": true`. Unknown usernames
+and incorrect passwords both return **401 Unauthorized** with the same generic
+message. Passwords are checked against their BCrypt hashes; they are not stored
+or returned in plain text. This endpoint verifies credentials only; it does not
+issue a session or authentication token.
+
+## Validation
+
+The create endpoint uses Jakarta Bean Validation. `originalUrl` is required,
+limited to 2040 characters, and must be an absolute HTTP or HTTPS URL.
+`expiresAt`, when provided, must be in the future. Invalid requests receive an
+HTTP 400 response.

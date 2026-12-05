@@ -5,9 +5,20 @@ import java.time.LocalDateTime;
 import com.linkvault.enums.UrlStatus;
 
 public class UrlResponse {
-    
 
-        public UrlResponse(
+    private final Long id;
+    private final String originalUrl;
+    private final String shortCode;
+    private final String shortUrl;
+    private final Boolean active;
+    private final UrlStatus status;
+    private final Long clickCount;
+    private final LocalDateTime createdAt;
+    private final LocalDateTime updatedAt;
+    private final LocalDateTime expiresAt;
+    private final LocalDateTime lastAccessedAt;
+
+    public UrlResponse(
             Long id,
             String originalUrl,
             String shortCode,
@@ -31,5 +42,49 @@ public class UrlResponse {
         this.updatedAt = updatedAt;
         this.expiresAt = expiresAt;
         this.lastAccessedAt = lastAccessedAt;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getOriginalUrl() {
+        return originalUrl;
+    }
+
+    public String getShortCode() {
+        return shortCode;
+    }
+
+    public String getShortUrl() {
+        return shortUrl;
+    }
+
+    public Boolean getActive() {
+        return active;
+    }
+
+    public UrlStatus getStatus() {
+        return status;
+    }
+
+    public Long getClickCount() {
+        return clickCount;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public LocalDateTime getExpiresAt() {
+        return expiresAt;
+    }
+
+    public LocalDateTime getLastAccessedAt() {
+        return lastAccessedAt;
     }
 }
