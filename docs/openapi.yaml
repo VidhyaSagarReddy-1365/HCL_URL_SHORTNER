@@ -1,0 +1,277 @@
+openapi: 3.0.3
+info:
+  title: LinkVault URL Shortener API
+  description: >-
+    API for registering accounts, validating credentials, creating short URLs,
+    and redirecting short links. Login verifies credentials but does not issue
+    a session or authentication token.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local LinkVault application
+tags:
+  - name: URLs
+    description: Create short URLs and follow redirects
+  - name: Accounts
+    description: Register accounts and verify credentials
+paths:
+  /api/v1/urls:
+    post:
+      tags:
+        - URLs
+      summary: Create a short URL
+      description: >-
+        Creates a short URL. The optional expiration date-time must be in the
+        future. The request also accepts `expireAt` as a legacy alias for
+        `expiresAt`.
+      operationId: createShortUrl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUrlRequest"
+            example:
+              originalUrl: https://example.com/articles
+              expiresAt: "2099-01-01T00:00:00"
+      responses:
+        "201":
+          description: Short URL created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UrlResponse"
+        "400":
+          description: Request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FrameworkError"
+  /signin:
+    post:
+      tags:
+        - Accounts
+      summary: Register an account
+      operationId: registerAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CredentialsRequest"
+            example:
+              username: link_user
+              password: secure-pass-123
+      responses:
+        "201":
+          description: Account created. The password is not returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "400":
+          description: Username or password validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FrameworkError"
+        "409":
+          description: Username is already taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuplicateUsernameError"
+  /login:
+    post:
+      tags:
+        - Accounts
+      summary: Verify account credentials
+      description: >-
+        Checks the username and password. This endpoint does not issue a
+        session or authentication token.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CredentialsRequest"
+            example:
+              username: link_user
+              password: secure-pass-123
+      responses:
+        "200":
+          description: Credentials accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          description: Username or password validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FrameworkError"
+        "401":
+          description: Username or password was incorrect
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvalidCredentialsError"
+  /{shortCode}:
+    get:
+      tags:
+        - URLs
+      summary: Redirect to the original URL
+      description: >-
+        Resolves an active short URL and returns a redirect. Short codes contain
+        exactly eight letters or digits. Expired and disabled links cannot be
+        followed.
+      operationId: redirectShortUrl
+      parameters:
+        - name: shortCode
+          in: path
+          required: true
+          description: Eight-character alphanumeric short code
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9]{8}$"
+          example: abc12345
+      responses:
+        "302":
+          description: Redirect to the original URL
+          headers:
+            Location:
+              description: Original destination URL
+              schema:
+                type: string
+                format: uri
+        "404":
+          description: Short code does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FrameworkError"
+        "410":
+          description: Short URL is disabled or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FrameworkError"
+components:
+  schemas:
+    CreateUrlRequest:
+      type: object
+      required:
+        - originalUrl
+      properties:
+        originalUrl:
+          type: string
+          format: uri
+          pattern: "^https?://.+"
+          maxLength: 2040
+          description: Absolute HTTP or HTTPS URL to shorten
+          example: https://example.com/articles
+        expiresAt:
+          type: string
+          nullable: true
+          description: Optional future ISO local date-time; omitted means no expiration
+          example: "2099-01-01T00:00:00"
+    CredentialsRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          maxLength: 64
+          pattern: "^[A-Za-z0-9._-]+(?: [A-Za-z0-9._-]+)*$"
+          example: link_user
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          example: secure-pass-123
+    UrlResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        originalUrl:
+          type: string
+          format: uri
+        shortCode:
+          type: string
+          pattern: "^[A-Za-z0-9]{8}$"
+        shortUrl:
+          type: string
+          format: uri
+        active:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DISABLED
+            - EXPIRED
+        clickCount:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          example: "2026-12-05T10:00:00"
+        updatedAt:
+          type: string
+          example: "2026-12-05T10:00:00"
+        expiresAt:
+          type: string
+          nullable: true
+          example: "2099-01-01T00:00:00"
+        lastAccessedAt:
+          type: string
+          nullable: true
+          example: "2026-12-05T10:00:00"
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        createdAt:
+          type: string
+          example: "2026-12-05T10:00:00"
+    LoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Login successful
+        user:
+          $ref: "#/components/schemas/UserResponse"
+    DuplicateUsernameError:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Username is already taken: link_user"
+    InvalidCredentialsError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Invalid username or password
+    FrameworkError:
+      type: object
+      description: Spring Boot error response
+      additionalProperties: true

@@ -91,3 +91,24 @@ The create endpoint uses Jakarta Bean Validation. `originalUrl` is required,
 limited to 2040 characters, and must be an absolute HTTP or HTTPS URL.
 `expiresAt`, when provided, must be in the future. Invalid requests receive an
 HTTP 400 response.
+
+## OpenAPI and Swagger
+
+The application exposes generated OpenAPI documentation at
+`http://localhost:8080/v3/api-docs` and its bundled Swagger UI at
+`http://localhost:8080/swagger-ui.html`.
+
+To use the separately running Swagger Editor on port 8082:
+
+1. Start the application and its PostgreSQL database using the instructions
+   above.
+2. Open `http://localhost:8082/`.
+3. Paste or import [`docs/openapi.yaml`](docs/openapi.yaml) into the editor.
+4. Use **Try it out** to call the local API. The application allows browser
+   requests from `http://localhost:8082` for this purpose.
+
+The OpenAPI server URL is `http://localhost:8080`. If the editor is served from
+a different origin, set `APP_SWAGGER_EDITOR_ORIGIN` to that origin before
+starting the application. This Swagger Editor origin setting is only for local
+documentation/testing; do not expose the API or Swagger UI publicly without
+reviewing your production CORS and API-access policies.

@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.linkvault.dto.CreateUrlRequest;
 import com.linkvault.dto.UrlResponse;
 import com.linkvault.service.UrlService;
@@ -24,6 +25,10 @@ public class UrlController {
     }
 
     @PostMapping
+    @ApiResponse(
+            responseCode = "400",
+            description = "Request validation failed. originalUrl must be an absolute HTTP or HTTPS URL."
+    )
     public ResponseEntity<UrlResponse> createShortUrl(@Valid @RequestBody CreateUrlRequest request) {
         UrlResponse created = urlService.createShortUrl(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
